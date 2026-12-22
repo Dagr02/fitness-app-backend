@@ -32,6 +32,7 @@ public class WebSecurityConfig {
     public SecurityFilterChain configure(HttpSecurity http) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/registration/**","/registration","/login","/logout","/refresh-token").permitAll();
                     auth.anyRequest().authenticated();
