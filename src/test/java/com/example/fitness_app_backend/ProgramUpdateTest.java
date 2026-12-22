@@ -135,5 +135,56 @@ class ProgramUpdateTest extends IntegrationTest {
         assertThat(logs).hasSize(1);
     }
 
+    @Test
+    void aUserCannotEditSomeoneElsesProgram() throws Exception{
+        User stranger = userRepo.save(new User("Stranger", "User", "stranger@example.com", "irrelevant", UserRole.USER));
+        String body = """
+                {
+                  "programId": %d,
+                  "name": "Hacked",
+                   "workouts": []
+                }
+                """.formatted(program.getId());
+
+        mockMvc.perform(put("/api/programs/custom/update")
+                        .with(user(stranger))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden());
+
+        Program unchanged = programRepo.findById(program.getId()).orElseThrow();
+        assertThat(unchanged.getName()).isEqualTo("Program A");
+    }
+
+    @Test
+    void aBadRequestThrowsProperError() throws Exception{
+        String body = """
+                {
+                  "programId": %d,
+                  "name": "Hacked",
+                  "sggm",,,
+                }
+                """.formatted(program.getId());
+
+        mockMvc.perform(put("/api/programs/custom/update")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+
+        body = """
+                {
+                  "programId": %d,
+                  "name": "Hacked",
+                }
+                """.formatted(program.getId());
+
+        mockMvc.perform(put("/api/programs/custom/update")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
 }
 
