@@ -3,6 +3,7 @@ package com.example.fitness_app_backend;
 import com.example.fitness_app_backend.enums.UserRole;
 import com.example.fitness_app_backend.model.*;
 import com.example.fitness_app_backend.repository.*;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDateTime;
@@ -32,20 +34,24 @@ class ProgramUpdateTest extends IntegrationTest {
     UserProgramRepo userProgramRepo;
     @Autowired UserExerciseLogRepo logRepo;
 
-    @Test
-    void editingAProgramKeepsItsLoggedWorkouts() throws Exception {
+    User owner;
+    Exercise squat;
+    Program program;
+    ProgramExercise planned;
 
-        User owner = userRepo.save(new User("Test", "User", "owner@example.com", "irrelevant", UserRole.USER));
-        Exercise squat = new Exercise();
+    @BeforeEach
+    void setup(){
+        owner = userRepo.save(new User("Test", "User", "owner@example.com", "irrelevant", UserRole.USER));
+        squat = new Exercise();
         squat.setName("Squat");
         squat = exerciseRepo.save(squat);
 
-        Program program = new Program();
+        program = new Program();
         program.setName("Program A");
         program.setCreatedAt(LocalDateTime.now());
         program = programRepo.save(program);
 
-        ProgramExercise planned = new ProgramExercise();
+        planned = new ProgramExercise();
         planned.setProgram(program);
         planned.setExercise(squat);
         planned.setSets(3);
@@ -65,7 +71,10 @@ class ProgramUpdateTest extends IntegrationTest {
         uel.setSetNumber(1);
         uel.setWeightUsed(100.00d);
         uel = logRepo.save(uel);
+    }
 
+    @Test
+    void editingAProgramKeepsItsLoggedWorkouts() throws Exception {
         String body = """
                 {
                   "programId": %d,
@@ -88,6 +97,27 @@ class ProgramUpdateTest extends IntegrationTest {
 
         Program updated = programRepo.findById(program.getId()).orElseThrow();
         assertThat(updated.getName()).isEqualTo("New name");
+
+        List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(owner.getId(), program.getId());
+        assertThat(logs).hasSize(1);
+    }
+
+    @Test
+    void removingAnExerciseKeepsItsLoggedWorkouts() throws Exception {
+        String body = """
+            {
+              "programId": %d,
+              "name": "Program A",
+              "workouts": []
+            }
+            """.formatted(program.getId());
+
+        mockMvc.perform(put("/api/programs/custom/update")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days").isEmpty());
 
         List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(owner.getId(), program.getId());
         assertThat(logs).hasSize(1);

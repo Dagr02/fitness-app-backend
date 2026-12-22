@@ -93,7 +93,7 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new ResourceNotFoundException("No program found for user"));
 
         Program program = userProgram.getProgram();
-        List<ProgramExercise> programExercises = programExerciseRepo.findByProgramId(program.getId());
+        List<ProgramExercise> programExercises = programExerciseRepo.findByProgramIdAndArchivedFalse(program.getId());
 
         List<UserExerciseLog> logs = userExerciseLogRepo.findByUserIdAndProgramId(user.getId(), program.getId());
 
