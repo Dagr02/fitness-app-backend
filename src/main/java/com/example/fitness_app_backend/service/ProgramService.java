@@ -15,7 +15,6 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 
 
 import java.time.LocalDateTime;
@@ -79,7 +78,7 @@ public class ProgramService {
         userProgramRepo.save(userProgram);
 
         //return new object
-        List<ProgramExercise> programExercises = programExerciseRepo.findByProgramId(program.getId());
+        List<ProgramExercise> programExercises = programExerciseRepo.findByProgramIdAndArchivedFalse(program.getId());
         List<UserExerciseLog> logs = userExerciseLogRepo.findByUserIdAndProgramId(user.getId(), program.getId());
         return programMapper.toUserProgramDTO(program, programExercises, logs);
     }
@@ -92,8 +91,8 @@ public class ProgramService {
                 .orElseThrow( () -> new ResourceNotFoundException("Program not found"));
 
         // verify program is owned by user
-        UserProgram userProgram = userProgramRepo.findByUserIdAndProgramId(user.getId(), dto.getProgramId())
-                .orElseThrow(() -> new AccessDeniedException("You don't have permission to delete this program"));
+        userProgramRepo.findByUserIdAndProgramId(user.getId(), dto.getProgramId())
+                .orElseThrow(() -> new AccessDeniedException("You don't have permission to edit this program"));
 
         program.setName(dto.getName());
         program.setDescription(dto.getDescription());
@@ -104,7 +103,7 @@ public class ProgramService {
         programRepo.save(program);
 
         Map<Long, ProgramExercise> existing = new HashMap<>();
-        for (ProgramExercise row : programExerciseRepo.findByProgramId(program.getId())) {
+        for (ProgramExercise row : programExerciseRepo.findByProgramIdAndArchivedFalse(program.getId())) {
             existing.put(row.getId(), row);
         }
 
@@ -130,8 +129,12 @@ public class ProgramService {
             }
         }
 
-        programExerciseRepo.deleteAll(existing.values());
-        List<ProgramExercise> programExercises = programExerciseRepo.findByProgramId(program.getId());
+        for(ProgramExercise removed : existing.values()){
+            removed.setArchived(true);
+            programExerciseRepo.save(removed);
+        }
+
+        List<ProgramExercise> programExercises = programExerciseRepo.findByProgramIdAndArchivedFalse(program.getId());
         List<UserExerciseLog> logs = userExerciseLogRepo.findByUserIdAndProgramId(user.getId(), program.getId());
 
         return programMapper.toUserProgramDTO(program, programExercises, logs);
@@ -145,8 +148,6 @@ public class ProgramService {
         UserProgram userProgram = userProgramRepo.findByUserIdAndProgramId(user.getId(), programId)
                 .orElseThrow(() -> new AccessDeniedException("You don't have permission to delete this program"));
 
-        programExerciseRepo.deleteByProgramId(programId);
         userProgramRepo.delete(userProgram);
-        programRepo.deleteById(programId);
     }
 }

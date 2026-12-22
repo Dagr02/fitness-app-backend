@@ -2,6 +2,7 @@ package com.example.fitness_app_backend.model;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.List;
 
@@ -25,6 +26,10 @@ public class ProgramExercise {
     private int reps;
     private int orderIndex;
     private int dayNumber;
+
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean archived;
 
     @OneToMany(mappedBy = "programExercise")
     private List<UserExerciseLog> userProgramExercises;
