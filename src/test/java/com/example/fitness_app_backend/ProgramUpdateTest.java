@@ -1,0 +1,96 @@
+package com.example.fitness_app_backend;
+
+import com.example.fitness_app_backend.enums.UserRole;
+import com.example.fitness_app_backend.model.*;
+import com.example.fitness_app_backend.repository.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+class ProgramUpdateTest extends IntegrationTest {
+
+    @Autowired
+    MockMvc mockMvc;
+    @Autowired
+    UserRepo userRepo;
+    @Autowired
+    ExerciseRepo exerciseRepo;
+    @Autowired
+    ProgramRepo programRepo;
+    @Autowired
+    ProgramExerciseRepo programExerciseRepo;
+    @Autowired
+    UserProgramRepo userProgramRepo;
+    @Autowired UserExerciseLogRepo logRepo;
+
+    @Test
+    void editingAProgramKeepsItsLoggedWorkouts() throws Exception {
+
+        User owner = userRepo.save(new User("Test", "User", "owner@example.com", "irrelevant", UserRole.USER));
+        Exercise squat = new Exercise();
+        squat.setName("Squat");
+        squat = exerciseRepo.save(squat);
+
+        Program program = new Program();
+        program.setName("Program A");
+        program.setCreatedAt(LocalDateTime.now());
+        program = programRepo.save(program);
+
+        ProgramExercise planned = new ProgramExercise();
+        planned.setProgram(program);
+        planned.setExercise(squat);
+        planned.setSets(3);
+        planned.setReps(5);
+        planned.setDayNumber(1);
+        planned = programExerciseRepo.save(planned);
+
+        UserProgram up = new UserProgram();
+        up.setProgram(program);
+        up.setUser(owner);
+        up = userProgramRepo.save(up);
+
+        UserExerciseLog uel = new UserExerciseLog();
+        uel.setUser(owner);
+        uel.setProgramExercise(planned);
+        uel.setCompletedReps(5);
+        uel.setSetNumber(1);
+        uel.setWeightUsed(100.00d);
+        uel = logRepo.save(uel);
+
+        String body = """
+                {
+                  "programId": %d,
+                  "name": "New name",
+                  "workouts": [
+                    { "day": 1, "exercises": [
+                      { "programExerciseId": %d, "exerciseId": %d, "sets": 4, "reps": 8 }
+                    ]}
+                  ]
+                }
+                """.formatted(program.getId(), planned.getId(), squat.getId());
+
+        // Act
+        mockMvc.perform(put("/api/programs/custom/update")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
+
+
+        Program updated = programRepo.findById(program.getId()).orElseThrow();
+        assertThat(updated.getName()).isEqualTo("New name");
+
+        List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(owner.getId(), program.getId());
+        assertThat(logs).hasSize(1);
+    }
+}
+

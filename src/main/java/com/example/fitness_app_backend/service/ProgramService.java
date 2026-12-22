@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -101,7 +103,10 @@ public class ProgramService {
 
         programRepo.save(program);
 
-        programExerciseRepo.deleteByProgramId(program.getId());
+        Map<Long, ProgramExercise> existing = new HashMap<>();
+        for (ProgramExercise row : programExerciseRepo.findByProgramId(program.getId())) {
+            existing.put(row.getId(), row);
+        }
 
         int orderIndex = 0;
 
@@ -110,7 +115,10 @@ public class ProgramService {
                 Exercise exercise = exerciseRepo.findById(exDTO.getExerciseId())
                         .orElseThrow(() -> new ResourceNotFoundException("Exercise not found"));
 
-                ProgramExercise pe = new ProgramExercise();
+                ProgramExercise pe = existing.remove(exDTO.getProgramExerciseId());
+                if (pe == null) {
+                    pe = new ProgramExercise();
+                }
                 pe.setProgram(program);
                 pe.setExercise(exercise);
                 pe.setDayNumber(dayDTO.getDay());
@@ -122,6 +130,7 @@ public class ProgramService {
             }
         }
 
+        programExerciseRepo.deleteAll(existing.values());
         List<ProgramExercise> programExercises = programExerciseRepo.findByProgramId(program.getId());
         List<UserExerciseLog> logs = userExerciseLogRepo.findByUserIdAndProgramId(user.getId(), program.getId());
 
