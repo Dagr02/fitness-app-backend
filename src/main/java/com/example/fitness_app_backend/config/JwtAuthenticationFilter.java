@@ -37,7 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
             final String authHeader = request.getHeader("Authorization");
-            logger.info("Incoming request: header -- {}, method -- {}", request.getHeader("Authorization"), request.getMethod());
+            logger.info("Incoming request: {} {}", request.getMethod(), request.getRequestURI());
 
             if(authHeader == null || !authHeader.startsWith("Bearer ")) {
                 logger.info("No Authorization header found, proceeding without authentication.");
