@@ -91,8 +91,8 @@ public class ProgramService {
                 .orElseThrow( () -> new ResourceNotFoundException("Program not found"));
 
         // verify program is owned by user
-        UserProgram userProgram = userProgramRepo.findByUserIdAndProgramId(user.getId(), dto.getProgramId())
-                .orElseThrow(() -> new AccessDeniedException("You don't have permission to delete this program"));
+        userProgramRepo.findByUserIdAndProgramId(user.getId(), dto.getProgramId())
+                .orElseThrow(() -> new AccessDeniedException("You don't have permission to edit this program"));
 
         program.setName(dto.getName());
         program.setDescription(dto.getDescription());
@@ -148,8 +148,6 @@ public class ProgramService {
         UserProgram userProgram = userProgramRepo.findByUserIdAndProgramId(user.getId(), programId)
                 .orElseThrow(() -> new AccessDeniedException("You don't have permission to delete this program"));
 
-        programExerciseRepo.deleteByProgramId(programId);
         userProgramRepo.delete(userProgram);
-        programRepo.deleteById(programId);
     }
 }

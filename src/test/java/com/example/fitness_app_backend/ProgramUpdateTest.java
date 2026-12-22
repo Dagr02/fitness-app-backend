@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -122,5 +123,17 @@ class ProgramUpdateTest extends IntegrationTest {
         List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(owner.getId(), program.getId());
         assertThat(logs).hasSize(1);
     }
+
+    @Test
+    void deletingAProgramKeepsItsLoggedWorkouts() throws Exception {
+        mockMvc.perform(delete("/api/programs/{id}", program.getId())
+                        .with(user(owner)))
+                .andExpect(status().isNoContent());
+
+        assertThat(userProgramRepo.findByUserIdAndProgramId(owner.getId(),program.getId())).isEmpty();
+        List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(owner.getId(), program.getId());
+        assertThat(logs).hasSize(1);
+    }
+
 }
 
