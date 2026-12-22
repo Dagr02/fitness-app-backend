@@ -28,9 +28,9 @@ public class AuthenticationController {
     @PostMapping("/registration")
     public ResponseEntity<RegistrationResponseDTO> register(@RequestBody @Valid
                                            RegistrationRequestDTO request){
-        String token = authenticationService.register(request);
+        authenticationService.register(request);
         return ResponseEntity.ok(new RegistrationResponseDTO(
-                token, "Registration successful. Please confirm your email."
+                "Registration successful. Please confirm your email."
         ));
     }
 
