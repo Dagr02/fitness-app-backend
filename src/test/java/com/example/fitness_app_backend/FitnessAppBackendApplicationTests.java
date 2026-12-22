@@ -1,10 +1,8 @@
 package com.example.fitness_app_backend;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class FitnessAppBackendApplicationTests {
+class FitnessAppBackendApplicationTests extends IntegrationTest{
 
 	@Test
 	void contextLoads() {
