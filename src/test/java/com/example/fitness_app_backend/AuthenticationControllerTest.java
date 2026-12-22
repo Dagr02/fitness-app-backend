@@ -66,4 +66,22 @@ class AuthenticationControllerTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
     }
+
+    @Test
+    void loginBeforeConfirmingEmailReturns403() throws Exception{
+        user.setEnabled(false);
+        userRepo.save(user);
+
+        String body = """
+                {
+                  "email": "%s",
+                  "password": "correct-password"
+                }
+                """.formatted(email);
+
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden());
+    }
 }
