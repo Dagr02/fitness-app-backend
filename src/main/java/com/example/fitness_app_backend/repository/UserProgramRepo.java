@@ -10,7 +10,7 @@ import java.util.UUID;
 @Repository
 public interface UserProgramRepo extends JpaRepository<UserProgram, Long> {
 
-    Optional<UserProgram> findByUserId(UUID userId);
+    Optional<UserProgram> findFirstByUserIdOrderByIdDesc(UUID userId);
 
     Optional<UserProgram> findByUserIdAndProgramId(UUID userId, Long programId);
 

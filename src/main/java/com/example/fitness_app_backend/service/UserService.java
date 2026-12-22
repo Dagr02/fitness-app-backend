@@ -89,7 +89,7 @@ public class UserService implements UserDetailsService {
         User user = getCurrentUser();
         logger.info("Fetching user program for user id {} ", user.getId());
 
-        UserProgram userProgram = userProgramRepo.findByUserId(user.getId())
+        UserProgram userProgram = userProgramRepo.findFirstByUserIdOrderByIdDesc(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No program found for user"));
 
         Program program = userProgram.getProgram();
