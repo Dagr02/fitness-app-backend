@@ -9,7 +9,4 @@ import java.util.List;
 @Repository
 public interface ProgramExerciseRepo extends JpaRepository<ProgramExercise, Long> {
     List<ProgramExercise> findByProgramIdAndArchivedFalse(Long programId);
-
-    void deleteByProgramId(Long programId);
-
 }
