@@ -1,5 +1,7 @@
 package com.example.fitness_app_backend.dto.programs.update;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -12,5 +14,6 @@ public class UpdateProgramDTO {
     private String description;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private List<UpdateProgramDayDTO> workouts;
+    @NotNull(message = "Workouts are required")
+    private List<@Valid @NotNull(message = "Every day needs at least one exercise") UpdateProgramDayDTO> workouts;
 }
