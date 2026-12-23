@@ -54,7 +54,7 @@ public class ProgramService {
 
             for(CreateExerciseDTO exerciseDTO : dayDTO.getExercises()){
                 Exercise exercise = exerciseRepo.findById(exerciseDTO.getExerciseId())
-                        .orElseThrow(() -> new RuntimeException("Exercises not found when creating custom program."));
+                        .orElseThrow(() -> new ResourceNotFoundException("Exercise not found"));
 
                 ProgramExercise programExercise = new ProgramExercise();
                 programExercise.setProgram(program);

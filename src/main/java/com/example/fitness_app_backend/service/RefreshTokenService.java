@@ -2,6 +2,7 @@ package com.example.fitness_app_backend.service;
 
 import com.example.fitness_app_backend.dto.auth.LoginResponseDTO;
 import com.example.fitness_app_backend.exceptions.ResourceNotFoundException;
+import com.example.fitness_app_backend.exceptions.auth.RefreshTokenExpiredException;
 import com.example.fitness_app_backend.model.RefreshToken;
 import com.example.fitness_app_backend.model.User;
 import com.example.fitness_app_backend.repository.RefreshTokenRepo;
@@ -49,7 +50,7 @@ public class RefreshTokenService {
     public RefreshToken verifyExpiration(RefreshToken token){
         if(token.getExpiresAt().isBefore(Instant.now())){
             refreshTokenRepo.delete(token);
-            throw new RuntimeException("Refresh token expired. Please login again.");
+            throw new RefreshTokenExpiredException("Refresh token expired. Please login again.");
         }
         return token;
     }
