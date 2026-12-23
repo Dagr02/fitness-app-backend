@@ -1,6 +1,7 @@
 package com.example.fitness_app_backend.exceptions;
 
 import com.example.fitness_app_backend.exceptions.auth.*;
+import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -79,6 +80,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleRefreshTokenExpired(RefreshTokenExpiredException ex){
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(JwtException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidJwt(JwtException ex){
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("error", "Invalid token"));
     }
 
     @ExceptionHandler({RuntimeException.class})
