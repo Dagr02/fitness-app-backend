@@ -286,5 +286,27 @@ class ProgramUpdateTest extends IntegrationTest {
         assertThat(logs).hasSize(2);
     }
 
+    @Test
+    void creatingAProgramWithAMissingDayIsABadRequest() throws Exception {
+        String body = """
+        {
+          "name": "Missing day",
+          "workouts": [
+            null,
+            { "day": 2, "exercises": [
+              { "exerciseId": %d, "sets": 3, "reps": 5 }
+            ]}
+          ]
+        }
+        """.formatted(squat.getId());
+
+        mockMvc.perform(post("/api/programs/custom")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Every day needs at least one exercise"));
+    }
+
 }
 
