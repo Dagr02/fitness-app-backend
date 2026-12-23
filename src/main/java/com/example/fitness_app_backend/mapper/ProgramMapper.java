@@ -57,14 +57,11 @@ public class ProgramMapper {
 
         int maxDay = daysMap.keySet().stream().max(Integer::compareTo).orElse(1);
 
-        int currentDay = logs.isEmpty()
-                ? 1
-                : (logs.stream()
-                .map(log -> log.getProgramExercise().getDayNumber())
-                .max(Integer::compareTo)
-                .orElse(0) % maxDay) + 1;
-
-        currentDay = Math.min(currentDay, maxDay);
+        int currentDay = logs.stream()
+                .filter(log -> log.getWorkoutDate() != null)
+                .max(Comparator.comparing(UserExerciseLog::getWorkoutDate))
+                .map(latest -> latest.getProgramExercise().getDayNumber() % maxDay + 1)
+                .orElse(1);
 
         ProgramDTO programDTO = new ProgramDTO();
         programDTO.setId(program.getId());
