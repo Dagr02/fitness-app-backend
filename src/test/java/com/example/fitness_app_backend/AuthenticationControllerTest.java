@@ -1,7 +1,11 @@
 package com.example.fitness_app_backend;
 
 import com.example.fitness_app_backend.enums.UserRole;
+import com.example.fitness_app_backend.model.RefreshToken;
+import com.example.fitness_app_backend.model.Token;
 import com.example.fitness_app_backend.model.User;
+import com.example.fitness_app_backend.repository.RefreshTokenRepo;
+import com.example.fitness_app_backend.repository.TokenRepo;
 import com.example.fitness_app_backend.repository.UserRepo;
 import com.example.fitness_app_backend.service.EmailSender;
 import com.example.fitness_app_backend.service.RefreshTokenService;
@@ -13,13 +17,14 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,6 +39,10 @@ class AuthenticationControllerTest extends IntegrationTest {
 
     @Autowired
     RefreshTokenService refreshTokenService;
+    @Autowired
+    RefreshTokenRepo refreshTokenRepo;
+    @Autowired
+    TokenRepo tokenRepo;
 
     @MockitoBean
     EmailSender emailSender;
@@ -139,5 +148,73 @@ class AuthenticationControllerTest extends IntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(refreshBody))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void refreshingGivesANewAccessToken() throws Exception {
+        String body = """
+            { "refreshToken": "%s" }
+            """.formatted(token);
+
+        mockMvc.perform(post("/refresh-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void anExpiredRefreshTokenReturns401() throws Exception {
+        RefreshToken expired = refreshTokenRepo.findById(token).orElseThrow();
+        expired.setExpiresAt(Instant.now().minusSeconds(60));
+        refreshTokenRepo.save(expired);
+
+        String body = """
+            { "refreshToken": "%s" }
+            """.formatted(token);
+
+        mockMvc.perform(post("/refresh-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private String confirmationToken(Instant expiresAt) {
+        user.setEnabled(false);
+        user = userRepo.save(user);
+
+        String value = UUID.randomUUID().toString();
+        tokenRepo.save(new Token(value, Instant.now(), expiresAt, user));
+        return value;
+    }
+
+    @Test
+    void confirmingAnEmailEnablesTheUser() throws Exception {
+        String value = confirmationToken(Instant.now().plusSeconds(600));
+
+        mockMvc.perform(get("/registration/confirmation").param("token", value))
+                .andExpect(status().isOk());
+
+        assertThat(userRepo.findByEmail(email).orElseThrow().isEnabled()).isTrue();
+    }
+
+    @Test
+    void aConfirmationLinkOnlyWorksOnce() throws Exception {
+        String value = confirmationToken(Instant.now().plusSeconds(600));
+
+        mockMvc.perform(get("/registration/confirmation").param("token", value))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/registration/confirmation").param("token", value))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void anExpiredConfirmationLinkDoesNotEnableTheUser() throws Exception {
+        String value = confirmationToken(Instant.now().minusSeconds(60));
+
+        mockMvc.perform(get("/registration/confirmation").param("token", value))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(userRepo.findByEmail(email).orElseThrow().isEnabled()).isFalse();
     }
 }
