@@ -8,3 +8,6 @@ spring:
 security:
   jwt:
     secret-key: dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LXRlc3Qtb25seS1rZXk=
+
+app:
+  base-url: http://phone-test:9090

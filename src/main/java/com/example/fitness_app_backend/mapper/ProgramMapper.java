@@ -24,6 +24,7 @@ public class ProgramMapper {
             dto.setExerciseName(pe.getExercise().getName());
             dto.setSets(pe.getSets());
             dto.setReps(pe.getReps());
+            dto.setWeight(pe.getWeight());
             dto.setOrderIndex(pe.getOrderIndex());
             dto.setDayNumber(pe.getDayNumber());
 

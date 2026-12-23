@@ -9,7 +9,8 @@ import com.example.fitness_app_backend.exceptions.auth.TokenNotFoundException;
 import com.example.fitness_app_backend.model.Token;
 import com.example.fitness_app_backend.model.User;
 import jakarta.transaction.Transactional;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,19 +21,22 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class AuthenticationService {
     private final UserService userService;
     private final TokenService tokenService;
     private final EmailSender emailSender;
     private final AuthenticationManager authenticationManager;
 
+    @Value("${app.base-url}")
+    private String baseUrl;
+
     public String register(RegistrationRequestDTO request){
         User user = new User(request.getFirstname(), request.getLastname(),
                 request.getEmail(), request.getPassword(), UserRole.USER);
 
         String token = userService.signUpUser(user);
-        String confirmationLink = "http://localhost:9090/registration/confirmation?token=" + token;
+        String confirmationLink = baseUrl + "/registration/confirmation?token=" + token;
         //send email
         emailSender.send(request.getEmail(), buildEmail(request.getFirstname(), confirmationLink));
         return token;

@@ -44,3 +44,6 @@ security:
     secret-key: ${JWT_SECRET_KEY}
     expiration-time: 3600000 #1 hour
     refresh-expiration-time: 2592000000 #30 days
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:9090}
