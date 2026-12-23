@@ -11,8 +11,7 @@ import org.springframework.http.MediaType;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -184,6 +183,32 @@ class ProgramUpdateTest extends IntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aUserCannotLogAWorkoutOnSomeoneElsesProgram() throws Exception {
+        User stranger = userRepo.save(new User("Stranger", "User", "stranger@example.com", "irrelevant", UserRole.USER));
+
+        String body = """
+            [
+              {
+                "programExerciseId": %d,
+                "setNumber": 1,
+                "completedReps": 5,
+                "weightUsed": 100.0,
+                "workoutDate": "2026-01-05T09:00:00"
+              }
+            ]
+            """.formatted(planned.getId());
+
+        mockMvc.perform(post("/users/log-workout")
+                        .with(user(stranger))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden());
+
+        List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(stranger.getId(), program.getId());
+        assertThat(logs).isEmpty();
     }
 
 }

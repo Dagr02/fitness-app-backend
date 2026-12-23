@@ -14,6 +14,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -105,9 +106,16 @@ public class UserService implements UserDetailsService {
 
         List<UserExerciseLog> entities = logs.stream()
                 .map(dto -> {
+
+                    ProgramExercise planned = programExerciseRepo.findById(dto.getProgramExerciseId())
+                            .orElseThrow(() -> new ResourceNotFoundException("Exercise not found"));
+
+                    userProgramRepo.findByUserIdAndProgramId(user.getId(), planned.getProgram().getId())
+                            .orElseThrow(() -> new AccessDeniedException("You don't have permission to log this workout"));
+
                     UserExerciseLog log = new UserExerciseLog();
                     log.setUser(user);
-                    log.setProgramExercise(programExerciseRepo.findById(dto.getProgramExerciseId()).orElseThrow());
+                    log.setProgramExercise(planned);
                     log.setCompletedReps(dto.getCompletedReps());
                     log.setWeightUsed(dto.getWeightUsed());
                     log.setWorkoutDate(dto.getWorkoutDate());
