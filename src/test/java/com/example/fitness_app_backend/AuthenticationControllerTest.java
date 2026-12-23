@@ -128,7 +128,7 @@ class AuthenticationControllerTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").doesNotExist());
 
-        verify(emailSender).send(eq(newEmail), contains("/registration/confirmation?token="));
+        verify(emailSender).send(eq(newEmail), contains("http://phone-test:9090/registration/confirmation?token="));
     }
 
     @Test

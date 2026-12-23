@@ -63,6 +63,7 @@ public class ProgramService {
                 programExercise.setOrderIndex(orderIndex++);
                 programExercise.setSets(exerciseDTO.getSets());
                 programExercise.setReps(exerciseDTO.getReps());
+                programExercise.setWeight(exerciseDTO.getWeight());
 
                 programExerciseRepo.save(programExercise);
             }
@@ -124,6 +125,7 @@ public class ProgramService {
                 pe.setOrderIndex(orderIndex++);
                 pe.setSets(exDTO.getSets());
                 pe.setReps(exDTO.getReps());
+                pe.setWeight(exDTO.getWeight());
 
                 programExerciseRepo.save(pe);
             }

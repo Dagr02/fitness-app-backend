@@ -220,7 +220,7 @@ class ProgramUpdateTest extends IntegrationTest {
               "name": "My plan",
               "workouts": [
                 { "day": 1, "exercises": [
-                  { "exerciseId": %d, "sets": 3, "reps": 5 }
+                  { "exerciseId": %d, "sets": 3, "reps": 5, "weight": 62.5 }
                 ]}
               ]
             }
@@ -232,7 +232,8 @@ class ProgramUpdateTest extends IntegrationTest {
                         .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.program.name").value("My plan"))
-                .andExpect(jsonPath("$.days[0].exercises[0].exerciseName").value("Squat"));
+                .andExpect(jsonPath("$.days[0].exercises[0].exerciseName").value("Squat"))
+                .andExpect(jsonPath("$.days[0].exercises[0].weight").value(62.5));
 
         assertThat(userProgramRepo.findFirstByUserIdOrderByIdDesc(newUser.getId())).isPresent();
     }
