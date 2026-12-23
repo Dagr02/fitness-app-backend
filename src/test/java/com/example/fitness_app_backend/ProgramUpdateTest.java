@@ -211,5 +211,79 @@ class ProgramUpdateTest extends IntegrationTest {
         assertThat(logs).isEmpty();
     }
 
+    @Test
+    void creatingAProgramSavesItForTheUser() throws Exception {
+        User newUser = userRepo.save(new User("New", "User", "new@example.com", "irrelevant", UserRole.USER));
+
+        String body = """
+            {
+              "name": "My plan",
+              "workouts": [
+                { "day": 1, "exercises": [
+                  { "exerciseId": %d, "sets": 3, "reps": 5 }
+                ]}
+              ]
+            }
+            """.formatted(squat.getId());
+
+        mockMvc.perform(post("/api/programs/custom")
+                        .with(user(newUser))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.program.name").value("My plan"))
+                .andExpect(jsonPath("$.days[0].exercises[0].exerciseName").value("Squat"));
+
+        assertThat(userProgramRepo.findFirstByUserIdOrderByIdDesc(newUser.getId())).isPresent();
+    }
+
+    @Test
+    void creatingAProgramWithAnUnknownExerciseSavesNothing() throws Exception {
+        long programsBefore = programRepo.count();
+
+        String body = """
+            {
+              "name": "Broken plan",
+              "workouts": [
+                { "day": 1, "exercises": [
+                  { "exerciseId": 999999, "sets": 3, "reps": 5 }
+                ]}
+              ]
+            }
+            """;
+
+        mockMvc.perform(post("/api/programs/custom")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNotFound());
+
+        assertThat(programRepo.count()).isEqualTo(programsBefore);
+    }
+
+    @Test
+    void aUserCanLogTheirOwnWorkout() throws Exception {
+        String body = """
+            [
+              {
+                "programExerciseId": %d,
+                "setNumber": 2,
+                "completedReps": 8,
+                "weightUsed": 60.0,
+                "workoutDate": "2026-01-05T09:00:00"
+              }
+            ]
+            """.formatted(planned.getId());
+
+        mockMvc.perform(post("/users/log-workout")
+                        .with(user(owner))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk());
+
+        List<UserExerciseLog> logs = logRepo.findByUserIdAndProgramId(owner.getId(), program.getId());
+        assertThat(logs).hasSize(2);
+    }
+
 }
 
